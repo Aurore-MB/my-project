@@ -1,0 +1,101 @@
+
+name: Exercice 3 
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Environnement de déploiement
+        required: true
+        type: choice
+        default: staging
+        options:
+          - staging
+          - production
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name:  dépôt
+        uses: actions/checkout@v7
+
+      - name: Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name:  dépendances
+        run: npm ci
+
+      - name: Cconstruction 
+        run: npm run build
+
+      - name: artefact de l'application
+        uses: actions/upload-artifact@v7
+        with:
+          name: application
+          path: dist/
+          if-no-files-found: error
+
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        node: [20, 22]
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: package.json et tests
+        uses: actions/checkout@v7
+
+      - name: Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: le même build
+        uses: actions/download-artifact@v7
+        with:
+          name: application
+          path: dist/
+
+      - name: test
+        run: npm test
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target }}
+
+    steps:
+      - name: artefact de l'application
+        uses: actions/download-artifact@v7
+        with:
+          name: application
+          path: dist/
+
+      - name: variable API_URL de l'env
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: echo "Cible API = $API_URL"
+
+      - name: Résumé de la cible
+        env:
+          API_URL: ${{ vars.API_URL }}
+          TARGET: ${{ inputs.target }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          echo '## Exercice 3 — Déploiement (simulation)' >> "$GITHUB_STEP_SUMMARY"
+          echo "- Cible : $TARGET" >> "$GITHUB_STEP_SUMMARY"
+          echo "- API_URL : $API_URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Commit : $COMMIT_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo '- Artefact récupéré : **application**' >> "$GITHUB_STEP_SUMMARY"
+          echo '- Aucun serveur de destination n’est spécifié ici' >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,52 @@
+
+name: Exo 2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: code
+        uses: actions/checkout@v7
+
+      - name: Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: dépendances
+        run: npm ci
+
+      - name: application
+        run: npm run build
+
+      - name: verification fichier existant
+        run: |
+          if [ ! -s dist/calcul.js ]; then
+            echo '::error file=dist/calcul.js::le fichier de build est absent ou vide'
+            exit 1
+          fi
+          echo 'Fichier dist/calcul.js trouvé.'
+
+      - name: artefact
+        uses: actions/upload-artifact@v7
+        with:
+          name: build
+          path: dist/
+          if-no-files-found: error
+
+      - name: Résumé 
+        if: always()
+        run: |
+          echo '## Exercice 2 — Build' >> "$GITHUB_STEP_SUMMARY"
+          echo "- Statut : ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Référence : ${{ github.ref }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Commit : ${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Date UTC : $(date -u '+%Y-%m-%d %H:%M:%S')" >> "$GITHUB_STEP_SUMMARY"
+          echo '- Artefact attendu : **build** (dossier dist/)' >> "$GITHUB_STEP_SUMMARY"

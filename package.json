@@ -1,9 +1,12 @@
 {
-  "name": "my-project",
+  "name": "ci-cd-exercices",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
   "scripts": {
-  "test": "echo \"Tests OK\""
- }
+    "build": "tsc",
+    "test": "node --test tests/calcul.test.cjs"
+  },
+  "devDependencies": {
+    "typescript": "5.8.3"
+  }
 }
